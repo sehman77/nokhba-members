@@ -167,6 +167,8 @@
   .reg td.act{white-space:nowrap}
   .reg tr:hover td{background:var(--tint)}
   .empty{text-align:center; color:var(--muted); padding:30px 0}
+  .reg tr.grp td{background:var(--tint); color:var(--cover); font-weight:700; font-size:1rem; padding:8px 10px; border-bottom:1.5px solid var(--bronze)}
+  .reg tr.grp td span{color:var(--muted); font-weight:500}
 
   .modal{position:fixed; inset:0; background:rgba(16,32,26,.62); display:flex; align-items:flex-start; justify-content:center; padding:24px 12px; overflow:auto; z-index:10}
   .modal .page{width:100%; max-width:640px; padding:36px 30px 28px}
@@ -561,6 +563,41 @@ function hijri(s){
   try { return new Date(+m[1], +m[2]-1, +m[3], 12).toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-arab', {day:'numeric', month:'long', year:'numeric'}); }
   catch { return ar(esc(s)); }
 }
+/* ───── الترتيب: الرجال ثم النساء، وأبجديًا داخل كل فئة (تمييز تقديري من الاسم والعمل) ───── */
+const TITLE_F = /^(المدرب[ةه]|و?المستشار[ةه]|الاستاذ[ةه]|الدكتور[ةه]|المعلم[ةه]|المشرف[ةه]|المهندس[ةه]|و?الاجتماعي[ةه]|و?التربوي[ةه])$/;
+const TITLE_M = /^(المدرب|المستشار|الاستاذ|الدكتور|المعلم|المشرف|المهندس|الشيخ|ا\.|د\.)$/;
+const F_NAMES = new Set(['مريم','زينب','هند','نور','هيفاء','اسماء','سحر','عبير','ايمان','احلام','هيا','هياء','سمر','رهف','ريم','دعاء','وفاء','صفاء','رجاء','ندى','هدى','منى','سلمى','ليلى','نجلاء','شيماء','رغد','جود','لمى','رنا','غدير','اريج','العنود','البندري','امل','ابتسام','الهام','حنان','وجدان','نوال','تهاني','اماني','مها','هناء','هنا','ولع','نوف','شهد','سهام','خلود','عهود','بشاير','روان','جيهان','ميار','افنان','وعد','نجود','تغريد','دلال','غلا','لجين','شروق','اشواق','فاتن','سوزان','ريهام','ابتهال','وئام','نهى','اسراء','الاء','جواهر','مشاعل','مضاوي','الهنوف','الجازي','منال','امجاد','عفاف','سعاد','نجاح','وصال','حصه','عزيزه','حنين','اثير','تماضر','سوسن','نسرين','ياسمين','مرام','رحاب','انوار','بدور','جمانه','لطيفه','هتون','غيداء','رؤى','روى','ريما','رنيم','لمياء','علياء','ضحى','بشرى','ذكرى','سلوى','نجوى','لبنى','حسناء','خنساء','وداد','رباب','غاده','ساره']);
+const M_TA = new Set(['حمزه','طلحه','اسامه','عبيده','معاويه','عروه','عكرمه','قتاده','حذيفه','خليفه','عطيه','عتبه','شيبه','مسلمه','سلامه','حماده','اميه','ربيعه','جبله','عقبه','ثعلبه','عباده','طه','عبدالله','عبداله','وجيه','نبيه','نزيه','فقيه']);
+const F_JOB = /(معلمة|معلمه|مشرفة|مشرفه|مديرة|مديره|قائدة|قائده|وكيلة|وكيله|مرشدة|مرشده|موجهة|موجهه|محاضرة|أخصائية|اخصائية|منسقة|رئيسة|مستشارة|مدربة|متقاعدة|عضوة|أمينة|امينة|طالبة|باحثة)/;
+function gender(r){
+  const name = normAr(r.name);
+  if (/(^| )بنت /.test(name)) return 'F';
+  const words = name.split(' ');
+  let i = 0;
+  while (i < words.length - 1 && (TITLE_F.test(words[i]) || TITLE_M.test(words[i]))) {
+    if (TITLE_F.test(words[i]) && !TITLE_M.test(words[i])) return 'F';
+    i++;
+  }
+  if (F_JOB.test(String(r.job||'')) ) return 'F';
+  if (/(^| )بن /.test(name)) return 'M';
+  const first = words[i] || '';
+  if (F_NAMES.has(first)) return 'F';
+  if (M_TA.has(first) || first.startsWith('عبد')) return 'M';
+  if (/ه$/.test(first)) return 'F';      // normAr حوّلت التاء المربوطة إلى هاء
+  return 'M';
+}
+function sortKey(r){
+  const w = normAr(r.name).split(' ');
+  while (w.length > 1 && (TITLE_F.test(w[0]) || TITLE_M.test(w[0]))) w.shift();
+  return w.join(' ');
+}
+function sortRows(rows){
+  const col = new Intl.Collator('ar');
+  return rows.map(r => ({...r, _g: gender(r), _k: sortKey(r)}))
+    .sort((a,b) => (a._g === b._g ? 0 : a._g === 'M' ? -1 : 1) || col.compare(a._k, b._k));
+}
+const G_LABEL = {M:'الرجال', F:'النساء'};
+
 function filteredRows(){
   const q = toLatin($('#q').value).trim().toLowerCase(), rg = regionFilter.value, sp = specFilter.value;
   return ROWS.filter(r =>
@@ -568,7 +605,7 @@ function filteredRows(){
     (!q || [r.name,r.mobile,r.email,r.admin,r.city,r.job,r.spec,r.workplace].join(' ').toLowerCase().includes(q)));
 }
 function render(){
-  const shown = filteredRows().slice().reverse();
+  const shown = sortRows(filteredRows());
   $('#stTotal').textContent = ar(ROWS.length);
   $('#stRegions').textContent = ar(new Set(ROWS.map(r=>r.region).filter(Boolean)).size);
   $('#stShown').textContent = ar(shown.length);
@@ -577,8 +614,8 @@ function render(){
     return;
   }
   $('#list').innerHTML = `<table class="reg"><thead><tr><th>م</th><th>الاسم والعمل</th><th>الإدارة التعليمية</th><th>المنطقة والمدينة</th><th>التواصل</th><th>التسجيل</th><th></th></tr></thead><tbody>
-  ${shown.map((r,i) => `<tr>
-    <td class="n">${ar(shown.length - i)}</td>
+  ${shown.map((r,i) => `${i === 0 || shown[i-1]._g !== r._g ? `<tr class="grp"><td colspan="7">${G_LABEL[r._g]} <span>(${ar(shown.filter(x => x._g === r._g).length)})</span></td></tr>` : ''}<tr>
+    <td class="n">${ar(i+1)}</td>
     <td><div class="nm">${esc(r.name)}</div><div class="meta">${r.spec ? `${esc(r.spec)} — ` : ''}${esc(r.job)}</div></td>
     <td data-l="الإدارة">${esc(r.admin)}</td>
     <td data-l="المنطقة">${esc(r.region)}<div class="meta">${esc(r.city)}</div></td>
@@ -639,7 +676,7 @@ $('#editForm').addEventListener('submit', async e => {
 });
 
 /* ───── تقرير للطباعة (HTML / PDF) ───── */
-function reportRows(){ return filteredRows(); }
+function reportRows(){ return sortRows(filteredRows()); }
 function buildReport(rows){
   const fonts = (document.querySelector('style').textContent.match(/@font-face\{[^}]+\}/g) || []).join('\n');
   const logo = document.querySelector('.logo')?.getAttribute('src') || '';
@@ -648,7 +685,7 @@ function buildReport(rows){
   const scope = (rg ? `منطقة ${rg}` : 'جميع المناطق') + (sp ? `، تخصص ${sp}` : '');
   const today = new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-arab', {day:'numeric', month:'long', year:'numeric'});
   const fname = `سجلّ أعضاء أكاديمية نخبة التعليم – ${today}.html`;
-  const body = rows.map((r,i) => `<tr>
+  const body = rows.map((r,i) => `${i === 0 || rows[i-1]._g !== r._g ? `<tr class="grp"><td colspan="8">${G_LABEL[r._g]} (${ar(rows.filter(x => x._g === r._g).length)})</td></tr>` : ''}<tr>
       <td class="n">${ar(i+1)}</td>
       <td class="nm">${esc(r.name)}</td>
       <td>${esc(r.spec)}</td>
@@ -687,6 +724,7 @@ th{background:#0d4a43; color:#fff; font-weight:700; text-align:right; padding:6p
 td{padding:5px 7px; border:1px solid #d7dedc; vertical-align:top}
 tbody tr:nth-child(even) td{background:#f1f7f5}
 tr{break-inside:avoid}
+tr.grp td{background:#e3efec !important; color:#0d4a43; font-weight:700; font-size:11pt; border-color:#c9dbd6; break-after:avoid}
 td.n{text-align:center; color:#0b8a7a; font-weight:700; width:9mm}
 td.nm{font-weight:700; white-space:nowrap}
 td.num{white-space:nowrap}
@@ -728,10 +766,10 @@ $('#btnReport').onclick = () => {
 /* تصدير Excel (CSV بترميز يدعم العربية) */
 $('#btnExport').onclick = () => {
   if (!ROWS.length) return say($('#adminMsg'),'لا توجد بيانات للتصدير','err');
-  const head = ['الاسم الرباعي','التخصص','العمل الحالي','الإدارة التعليمية','المنطقة','المدينة','رقم الجوال','البريد الإلكتروني','تاريخ التسجيل'];
+  const head = ['الفئة','الاسم الرباعي','التخصص','العمل الحالي','الإدارة التعليمية','المنطقة','المدينة','رقم الجوال','البريد الإلكتروني','تاريخ التسجيل'];
   const q = v => `"${String(v??'').replace(/"/g,'""')}"`;
-  const lines = [head.map(q).join(',')].concat(ROWS.map(r =>
-    [q(r.name),q(r.spec),q(r.job),q(r.admin),q(r.region),q(r.city),`="${r.mobile}"`,q(r.email),q(r.created)].join(',')));
+  const lines = [head.map(q).join(',')].concat(sortRows(ROWS).map(r =>
+    [q(G_LABEL[r._g]),q(r.name),q(r.spec),q(r.job),q(r.admin),q(r.region),q(r.city),`="${r.mobile}"`,q(r.email),q(r.created)].join(',')));
   const blob = new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
