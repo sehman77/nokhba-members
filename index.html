@@ -634,6 +634,11 @@ function gender(r){
   if (/ه$/.test(first)) return 'F';      // normAr حوّلت التاء المربوطة إلى هاء
   return 'M';
 }
+function plainName(n){ /* الاسم دون الألقاب السابقة له */
+  const w = String(n||'').trim().split(/\s+/);
+  while (w.length > 1 && (TITLE_F.test(normAr(w[0])) || TITLE_M.test(normAr(w[0])))) w.shift();
+  return w.join(' ');
+}
 function sortKey(r){
   const w = normAr(r.name).split(' ');
   while (w.length > 1 && (TITLE_F.test(w[0]) || TITLE_M.test(w[0]))) w.shift();
@@ -764,9 +769,9 @@ function buildReport(rows){
     if (head) k = 0;
     return `${head ? `<tr class="grp"><td colspan="9">${G_LABEL[r._g]} <span>${ar(rows.filter(x => x._g === r._g).length)}</span></td></tr>` : ''}<tr class="${(k++) % 2 ? 'alt' : ''}">
       <td class="n">${ar(i+1)}</td>
-      <td class="nm">${esc(r.name)}</td>
+      <td class="nm">${esc(plainName(r.name))}</td>
       <td>${esc(r.spec) || '—'}</td>
-      <td>${esc(r.job)}</td>
+      <td><div class="cap" title="${esc(r.job)}">${esc(r.job)}</div></td>
       <td>${esc(shortAdmin(r.admin))}</td>
       <td>${esc(r.region)}</td>
       <td>${esc(r.city)}</td>
@@ -813,6 +818,7 @@ td.n{color:#0b8a7a; font-weight:700; width:1%}
 td.nm{font-weight:700; color:#12332e}
 td.num{letter-spacing:.3px}
 td.em{font-family:'Segoe UI', Tahoma, sans-serif; font-size:.94em}
+td .cap{max-width:44mm; margin:0 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 footer{width:273mm; margin:10px auto 0; display:flex; justify-content:space-between; align-items:center; color:#6c7573; font-size:9pt; border-top:1px solid #dfe8e5; padding-top:6px}
 .empty{text-align:center; padding:30px; color:#6c7573}
 @media print{ body{background:#fff} .bar{display:none} .sheet{margin:0; padding:0; box-shadow:none; max-width:none} }
@@ -830,9 +836,9 @@ ${rows.length ? `<div class="fit"><table id="t"><thead><tr><th>م</th><th>الا
 <script>
 function fit(){
   const t = document.getElementById('t'); if (!t) return;
-  let fs = 9.5; t.style.fontSize = fs + 'pt';
+  let fs = 10.5; t.style.fontSize = fs + 'pt';
   const box = t.parentElement;
-  while (t.scrollWidth > box.clientWidth + 1 && fs > 6) { fs -= 0.25; t.style.fontSize = fs + 'pt'; }
+  while (t.scrollWidth > box.clientWidth + 1 && fs > 8.5) { fs -= 0.25; t.style.fontSize = fs + 'pt'; }
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); else window.addEventListener('load', fit);
 fit();
