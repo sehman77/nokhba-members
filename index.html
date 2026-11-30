@@ -190,7 +190,41 @@
   footer a:hover{text-decoration:underline}
   footer .muted-link{font-size:.82rem; opacity:.7}
 
+  /* ═════ الأزرار العائمة ═════ */
+  .fab{
+    position:fixed; left:22px; bottom:22px; z-index:15; display:flex; align-items:center; flex-direction:row-reverse;
+    text-decoration:none; color:var(--paper); filter:drop-shadow(0 10px 18px rgba(0,0,0,.35));
+    animation:fabIn .7s cubic-bezier(.2,.9,.3,1.25) .4s both;
+  }
+  .seal-btn{
+    position:relative; width:60px; height:60px; border-radius:50%; display:grid; place-items:center; flex:none;
+    background:radial-gradient(circle at 35% 30%, #19a592 0%, #0b8a7a 45%, #0d4a43 100%);
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.14), 0 0 0 3px var(--paper), 0 0 0 4.5px var(--silver);
+    transition:transform .35s cubic-bezier(.2,.9,.3,1.3);
+  }
+  .seal-btn::after{ /* حلقة منقّطة تدور ببطء عند المرور */
+    content:""; position:absolute; inset:-9px; border-radius:50%; border:1.5px dashed rgba(253,253,251,.75); opacity:0; transition:opacity .3s;
+  }
+  .seal-btn svg{width:26px; height:26px; fill:none; stroke:#fff; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
+  .fab-label{
+    margin-left:-26px; padding:0 18px 0 36px; height:44px; display:flex; align-items:center; border-radius:0 22px 22px 0;
+    background:var(--paper); color:var(--cover); font-weight:700; font-size:.98rem; white-space:nowrap;
+    box-shadow:inset 0 0 0 1.5px var(--silver);
+    max-width:0; overflow:hidden; opacity:0; padding-right:0; transition:max-width .4s ease, opacity .25s ease, padding .4s ease;
+  }
+  .fab:hover .fab-label,.fab:focus-visible .fab-label{max-width:240px; opacity:1; padding-right:18px}
+  .fab:hover .seal-btn,.fab:focus-visible .seal-btn{transform:rotate(-12deg) scale(1.06)}
+  .fab:hover .seal-btn::after,.fab:focus-visible .seal-btn::after{opacity:1; animation:spin 9s linear infinite}
+  .fab:focus-visible{outline:none}
+  .fab:focus-visible .seal-btn{box-shadow:inset 0 0 0 3px rgba(255,255,255,.14), 0 0 0 3px var(--paper), 0 0 0 6px var(--bronze)}
+  @keyframes fabIn{from{transform:translateY(40px) scale(.6); opacity:0} to{transform:none; opacity:1}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  body{padding-bottom:96px}
+
   @media (max-width:640px){
+    .fab{left:14px; bottom:14px}
+    .seal-btn{width:52px; height:52px}
+    .seal-btn svg{width:22px; height:22px}
     body{padding:18px 8px 6px; font-size:16px}
     .page{padding:34px 20px 26px}
     .page::before{inset:7px}
@@ -288,10 +322,18 @@
 </div>
 
 <footer>
-  فكرة وإعداد / <a href="https://reach.link/mohammed-bin-sehman" target="_blank" rel="noopener">محمد آل سحمان</a><br>
-  <a href="#admin" class="muted-link admin-link">لوحة المشرف</a>
-  <a href="#" class="muted-link home-link hidden">العودة إلى نموذج التسجيل</a>
+  فكرة وإعداد / <a href="https://reach.link/mohammed-bin-sehman" target="_blank" rel="noopener">محمد آل سحمان</a>
 </footer>
+
+<!-- الأزرار العائمة: ختم دائري يتمدد عند المرور فيظهر اسمه -->
+<a href="#admin" class="fab admin-link" aria-label="لوحة المشرف" title="لوحة المشرف">
+  <span class="seal-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 4.5 5.6v5.6c0 4.6 3.1 8.8 7.5 10.3 4.4-1.5 7.5-5.7 7.5-10.3V5.6L12 2.5z"/><circle cx="12" cy="10.2" r="2.3"/><path d="M12 12.5v4"/></svg></span>
+  <span class="fab-label">لوحة المشرف</span>
+</a>
+<a href="#" class="fab home-link hidden" aria-label="العودة إلى نموذج التسجيل" title="العودة إلى نموذج التسجيل">
+  <span class="seal-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17.5" rx="2"/><path d="M9 3.5h6v2.5H9z"/><path d="M8.5 10.5h7M8.5 14h7M8.5 17.5h4"/></svg></span>
+  <span class="fab-label">نموذج التسجيل</span>
+</a>
 
 <script>
 /* ✦ ضع هنا رابط Apps Script بعد نشره (ينتهي بـ /exec) */
